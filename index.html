@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ti">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Institutional Strategist V11 - 6 Months Macro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #010204; --card: #0d1117; --gold: #f0b90b; --green: #00ff88; --red: #ff3355; }
+        body { font-family: 'Noto Sans Ethiopic', sans-serif; background: var(--bg); color: #eee; margin: 0; padding: 0; }
+        .header-unit { width: 100%; padding: 40px 20px; text-align: center; border-bottom: 5px solid #1a1a1a; transition: 0.5s; background: #080808; }
+        .container { max-width: 1200px; margin: auto; padding: 15px; display: grid; grid-template-columns: 2fr 1fr; gap: 15px; }
+        .card { background: var(--card); padding: 25px; border-radius: 20px; border: 1px solid #21262d; box-shadow: 0 10px 40px rgba(0,0,0,0.9); }
+        .price-huge { font-size: 55px; font-weight: 900; letter-spacing: -2px; font-family: 'Arial Black', sans-serif; margin: 10px 0; }
+        .macro-label { display: inline-block; padding: 4px 10px; border-radius: 5px; font-size: 12px; background: #1f2937; color: var(--gold); margin-bottom: 10px; }
+        .analysis-box { background: rgba(0,0,0,0.6); padding: 20px; border-radius: 15px; margin-top: 15px; border-left: 10px solid #444; line-height: 1.7; font-size: 17px; }
+        
+        /* Intelligence States */
+        .state-bullish { background: #002b16 !important; border-bottom-color: var(--green) !important; color: var(--green); }
+        .state-bearish { background: #2b0007 !important; border-bottom-color: var(--red) !important; color: var(--red); }
+        .state-trap { background: #2b1f00 !important; border-bottom-color: var(--gold) !important; color: var(--gold); }
+
+        .sound-btn { position: fixed; top: 20px; right: 20px; padding: 12px 20px; border-radius: 50px; border: 2px solid #333; background: #000; color: #fff; cursor: pointer; z-index: 1000; font-weight: bold; }
+        canvas { max-height: 220px; width: 100% !important; }
+        @media (max-width: 800px) { .container { grid-template-columns: 1fr; } .price-huge { font-size: 38px; } }
+    </style>
+</head>
+<body>
+
+<button id="soundBtn" class="sound-btn" onclick="toggleSound()">🔇 SOUND: OFF</button>
+
+<div id="masterHeader" class="header-unit">
+    <div id="mainSignal" style="font-size: 32px; font-weight: 900; text-transform: uppercase;">V11: MACRO ANALYSIS ACTIVE...</div>
+    <div id="signalDesc" style="font-size: 18px; color: #888; margin-top: 10px;">ባንክታት ንመጻኢ ኣዋርሕ ዝሓስብዎ ዘለዉ ዓቢ ስእሊ ይትንተን ኣሎ።</div>
+</div>
+
+<div class="container">
+    <div class="card">
+        <div class="macro-label">BTC/USD (INSTITUTIONAL STRATEGIST)</div>
+        <div id="btcPrice" class="price-huge">SYNCING...</div>
+        <canvas id="btcChart"></canvas>
+        
+        <div id="analysisResult" class="analysis-box">
+            ባንክታት ታሪኽ ዕዳጋ የጽንዑ ኣለዉ። ሒደት ካልኢታት ተጸበ...
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="color:#aaa; margin:0;">6-MONTH MACRO VIEW</h3>
+        <div class="analysis-box" style="font-size:14px; border-left-width: 4px;">
+            <p>Macro Trend: <span id="macroTrend" style="font-weight:bold;">Loading...</span></p>
+            <p>Institutional Floor: <span id="macroFloor" style="font-weight:bold;">--</span></p>
+            <p>Market Volatility: <span id="macroVol" style="font-weight:bold;">--</span></p>
+        </div>
+        <div id="forecastPanel" class="analysis-box" style="border-left-color: var(--gold); background:rgba(240,185,11,0.03);">
+            <strong>🔮 ስትራተጂያዊ ትንቢት:</strong>
+            <p id="forecastText" style="font-size:15px; margin-top:5px;">ዳታ ካብ ዝሓለፉ 180 መዓልታት ይእከብ ኣሎ።</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let btcHistory = [], btcPrev = 0, macroAverage = 0, macroMin = 1000000, macroMax = 0;
+    let soundEnabled = false;
+
+    // Audio Logic
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(f, t) { if(soundEnabled) { const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.type=t; o.frequency.setValueAtTime(f, audioCtx.currentTime); g.gain.setValueAtTime(0.1, audioCtx.currentTime); o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+0.5); } }
+    function toggleSound() { soundEnabled=!soundEnabled; const b=document.getElementById('soundBtn'); b.innerText=soundEnabled?"🔊 SOUND: ON":"🔇 SOUND: OFF"; b.className=soundEnabled?"sound-btn active":"sound-btn"; if(soundEnabled) audioCtx.resume(); }
+
+    const ctx = document.getElementById('btcChart').getContext('2d');
+    const btcChart = new Chart(ctx, {
+        type: 'line',
+        data: { labels: [], datasets: [{ data: [], borderColor: '#f0b90b', borderWidth: 4, tension: 0.2, pointRadius: 0 }] },
+        options: { plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { position: 'right', grid: { color: '#111' }, ticks: { color: '#444' } } } }
+    });
+
+    // 1. Fetching 6 Months Data (Macro)
+    async function getMacroData() {
+        try {
+            // Fetch daily candles for the last 180 days
+            const res = await fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=180');
+            const data = await res.json();
+            let prices = data.map(d => parseFloat(d[4]));
+            macroAverage = prices.reduce((a, b) => a + b, 0) / prices.length;
+            macroMin = Math.min(...prices);
+            macroMax = Math.max(...prices);
+            
+            document.getElementById('macroTrend').innerText = prices[179] > prices[0] ? "BULLISH (UP)" : "BEARISH (DOWN)";
+            document.getElementById('macroFloor').innerText = "$" + macroMin.toLocaleString();
+            document.getElementById('macroVol').innerText = (Math.abs(macroMax - macroMin)/macroAverage * 100).toFixed(2) + "%";
+        } catch (e) { console.log("Macro Sync Error"); }
+    }
+
+    async function syncRealTime() {
+        try {
+            const res = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT');
+            const json = await res.json();
+            const btc = parseFloat(json.price);
+            updateUI(btc);
+            btcPrev = btc;
+        } catch (e) { console.log("Live Sync Error"); }
+    }
+
+    function updateUI(price) {
+        document.getElementById('btcPrice').innerText = "$" + price.toLocaleString();
+        btcHistory.push(price);
+        if (btcHistory.length > 50) btcHistory.shift();
+
+        chartUpdate(price);
+        runV11Logic(price);
+    }
+
+    function chartUpdate(price) {
+        chart.data.labels.push("");
+        chart.data.datasets[0].data.push(price);
+        if (chart.data.labels.length > 50) { chart.data.labels.shift(); chart.data.datasets[0].data.shift(); }
+        chart.update();
+    }
+
+    function runV11Logic(price) {
+        const header = document.getElementById('masterHeader');
+        const sig = document.getElementById('mainSignal');
+        const mainAnalysis = document.getElementById('analysisResult');
+        const forecast = document.getElementById('forecastText');
+
+        if (macroAverage === 0 || btcPrev === 0) return;
+
+        let diffFromMacro = price - macroAverage;
+        let microChange = price - btcPrev;
+        
+        // --- V11 INSTITUTIONAL INTELLIGENCE ---
+
+        // 1. MACRO BULLISH BREAKOUT (ዓቢ ዓቢ ዓቢ - ከምቲ ንስኻ ዝደለኻዮ)
+        if (price > macroAverage + 500 && microChange > 10) {
+            header.className = "header-unit state-bullish";
+            sig.innerText = "🚀 ዓቢ ዓቢ ዓቢ ተኽእሎ! MACRO BREAKOUT!";
+            mainAnalysis.innerHTML = `<strong>ትንተና:</strong> ባንክታት ድሕሪ 6 ኣዋርሕ ዝጸንሐ ምድላው፡ ሕጂ ዋጋ ናብ ሓድሽ ጫፍ ንምስጋር ወሲኖም ኣለዉ። እዚ ሓቀኛ 'Big Move' እዩ። <strong>ሕጂ እዋን ምእታው እዩ!</strong>`;
+            forecast.innerText = "ትንቢት: ንመጻኢ 1-2 ሰሙናት ዕዳጋ ቀጻሊ ምድያብ (Strong Rally) ከርኢ እዩ። ባንክታት ዓቢ ዕላማ ሒዞም ኣለዉ።";
+            playBeep(900, 'square');
+        }
+        // 2. INSTITUTIONAL TRAP (መጻወድያ - ዋጋ ንላዕሊ ይድይብ ግን ካብቲ ናይ 6 ወርሒ ማእከላይ ትሕቲ እዩ)
+        else if (microChange > 5 && price < macroAverage) {
+            header.className = "header-unit state-trap";
+            sig.innerText = "⚠️ መጻወድያ! (LIQUIDITY TRAP)";
+            mainAnalysis.innerHTML = `<strong>ትንተና:</strong> እዚ ሕጂ ዝርአ ዘሎ ምንሃር ሓሶት እዩ። ባንክታት ንተራ ነጋዳይ ንምጥላፍ ጥራይ ዋጋ ቁሩብ የልዕልዎ ኣለዉ። እቲ ናይ 6 ወርሒ ስእሊ ገና ትሑት እዩ። <strong>ኣይትእቶ!</strong>`;
+            forecast.innerText = "ትንቢት: ንመጻኢ ደቓይቕ ዋጋ ንድሕሪት ክቃለስ እዩ። ባንክታት ንብረቶም ይጉሕፉ ኣለዉ።";
+        }
+        // 3. BEARISH CRASH (ዓቢ ምውራድ)
+        else if (price < macroAverage - 500 && microChange < -10) {
+            header.className = "header-unit state-bearish";
+            sig.innerText = "🚨 ሓደጋ! INSTITUTIONAL DUMP!";
+            mainAnalysis.innerHTML = `<strong>ትንተና:</strong> ባንክታት ንናይ 6 ኣዋርሕ 'Support' ሰይሮምዎ ኣለዉ። እዚ ምውራድ እዚ ኣዝዩ ሓደገኛ እዩ። ኪሳራኻ ቀኒስካ <strong>ሕጂ ውጻእ!</strong>`;
+            forecast.innerText = "ትንቢት: ዕዳጋ ንመጻኢ ኣዋርሕ ኣብ ጸገም ክወድቕ ተኽእሎ ኣሎ። ባንክታት ንብረቶም ኣውሪዶም እዮም።";
+            playBeep(300, 'sawtooth');
+        }
+        // 4. CONSOLIDATION (ዛሕልታትን ዓፋጎን)
+        else if (Math.abs(microChange) < 2) {
+            header.className = "header-unit";
+            sig.innerText = "🔍 SCANNING INSTITUTIONAL INTENT...";
+            mainAnalysis.innerText = "ባንክታት ታሪኽ ዕዳጋ ምስቲ ናይ ሎሚ ምንቅስቓስ እናኣነጻጸሩ እዮም። ተዓዘብ።";
+            forecast.innerText = "ትንቢት: ዕዳጋ ጸጥ ክብል እዩ። ሓድሽ ስትራተጂ ይዳሎ ኣሎ።";
+        }
+    }
+
+    // Initialize
+    getMacroData();
+    setInterval(syncRealTime, 3000); 
+    syncRealTime();
+    // Refresh Macro data every 1 hour
+    setInterval(getMacroData, 3600000);
+</script>
+
+</body>
+</html>
